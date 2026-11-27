@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth bg-[#09090B] text-[#F3F1ED] antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOMNAL (봄날) — 01 360° Rotary Editorial Dial // Full Component &amp; Prototype</title>
+
+  <!-- Google Fonts: Cormorant Garamond, Playfair Display, Noto Serif KR, JetBrains Mono, Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&family=Noto+Serif+KR:wght@700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,900&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#09090B',
+            surface: '#121216',
+            porcelain: '#F3F1ED',
+            ash: '#8A867E',
+            blossom: '#FF4D79',
+            alleycyan: '#38BDF8',
+            figma: '#9747FF',
+          },
+          fontFamily: {
+            display: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', 'serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            kr: ['"Noto Serif KR"', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      background-color: #09090B;
+      color: #F3F1ED;
+      font-family: 'Inter', sans-serif;
+      overflow-x: clip;
+    }
+
+    ::selection {
+      background: #FF4D79;
+      color: #09090B;
+    }
+
+    /* Figma Dot-Grid Workspace Canvas */
+    .figma-canvas {
+      background-color: #09090B;
+      background-image: radial-gradient(rgba(243, 241, 237, 0.1) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Figma Component Set Dashed Purple Container */
+    .figma-component-set {
+      border: 1.5px dashed rgba(151, 71, 255, 0.65);
+      background-color: rgba(18, 18, 22, 0.72);
+      border-radius: 8px;
+    }
+
+    .figma-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      color: #C49BFF;
+    }
+
+    .skew-bomnal {
+      transform: skewX(-14deg);
+    }
+
+    .blend-diff {
+      mix-blend-mode: difference;
+    }
+
+    /* 360° Rotary Dial Physics (Smart Animate: 850ms cubic-bezier(0.16, 1, 0.3, 1)) */
+    #dial-ring {
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dial-node-counter {
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+                  background-color 0.3s ease,
+                  border-color 0.3s ease,
+                  box-shadow 0.35s ease;
+    }
+
+    /* Figma Hotspot Pulse Animation */
+    @keyframes hotspotGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65); }
+      50% { box-shadow: 0 0 0 9px rgba(56, 189, 248, 0); }
+    }
+    .show-hotspots [data-hotspot] {
+      outline: 1.5px solid #38BDF8 !important;
+      outline-offset: 3px;
+      animation: hotspotGlow 1.8s infinite;
+    }
+
+    /* 16-Column Figma Grid Overlay */
+    .grid-16 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (min-width: 768px) {
+      .grid-16 {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 1024px) {
+      .grid-16 {
+        grid-template-columns: repeat(16, minmax(0, 1fr));
+      }
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #09090B; }
+    ::-webkit-scrollbar-thumb { background: rgba(243, 241, 237, 0.22); }
+    ::-webkit-scrollbar-thumb:hover { background: #FF4D79; }
+  </style>
+</head>
+<body class="figma-canvas min-h-screen text-[#F3F1ED]">
+
+  <!-- ===================================================================== -->
+  <!-- 16-COLUMN FIGMA BLUEPRINT GRID OVERLAY (Key: G)                       -->
+  <!-- ===================================================================== -->
+  <div id="figma-grid" aria-hidden="true" class="fixed inset-0 z-[85] pointer-events-none hidden">
+    <div class="fixed top-0 inset-x-0 h-5 bg-[#FF4D79]/15 border-b border-[#FF4D79]/40 flex items-center justify-between px-6 lg:px-12 font-mono text-[8px] text-[#FF4D79]">
+      <span>MARGIN 48PX</span>
+      <span>1440PX ARTBOARD // 16 COLS // 16PX GUTTER</span>
+      <span>PRESS [G] TO HIDE</span>
+    </div>
+    <div class="w-full h-full px-4 md:px-8 lg:px-[48px]">
+      <div class="grid-16 h-full">
+        <div class="bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden md:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden md:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden md:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden md:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden lg:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden lg:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden lg:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden lg:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden lg:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden lg:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden lg:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+        <div class="hidden lg:block bg-[#FF4D79]/[0.06] border-x border-[#FF4D79]/20 h-full"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP STICKY FIGMA TOOLBAR                                              -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-50 bg-[#09090B]/92 backdrop-blur-xl border-b border-[#F3F1ED]/12 px-4 sm:px-8 lg:px-12 py-3.5">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="font-serif italic font-black text-[20px] leading-none tracking-[0.06em] text-[#FF4D79] skew-bomnal inline-block">
+          BOMNAL
+        </span>
+        <span class="text-[#F3F1ED]/25">/</span>
+        <span class="font-mono text-[10px] tracking-[0.18em] text-[#C49BFF]">
+          ❖ 01 — 360° ROTARY EDITORIAL DIAL
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 font-mono text-[9.5px] tracking-[0.15em]">
+        <a href="#sec-prototype" class="px-3 py-1.5 rounded bg-[#FF4D79] text-[#09090B] font-semibold">▶ LIVE PROTOTYPE</a>
+        <a href="#sec-variants" class="px-3 py-1.5 rounded bg-[#121216] border border-[#F3F1ED]/15 hover:border-[#9747FF] hover:text-[#C49BFF] transition-colors">❖ 6-STATE COMPONENT</a>
+        <a href="#sec-specs" class="px-3 py-1.5 rounded bg-[#121216] border border-[#F3F1ED]/15 hover:border-[#38BDF8] hover:text-[#38BDF8] transition-colors">FIGMA SPECS</a>
+        <button id="btn-grid" type="button" class="px-3 py-1.5 rounded bg-[#121216] border border-[#F3F1ED]/15 hover:border-[#FF4D79] text-[#8A867E] hover:text-[#FF4D79] transition-colors">
+          [G] GRID
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-10 space-y-20">
+
+    <!-- =================================================================== -->
+    <!-- PART 1: FULL INTERACTIVE PROTOTYPE STAGE                            -->
+    <!-- =================================================================== -->
+    <section id="sec-prototype" class="space-y-5">
+      <!-- Prototype Control Bar -->
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#F3F1ED]/15 pb-4">
+        <div>
+          <span class="font-mono text-[10px] tracking-[0.24em] text-[#FF4D79] block mb-1.5">
+            PART 01 // INTERACTIVE SMART ANIMATE PROTOTYPE
+          </span>
+          <h1 class="font-display font-bold text-[36px] sm:text-[50px] leading-none">
+            360° Rotary <span class="italic font-normal text-[#FF4D79]">Editorial Dial</span>
+          </h1>
+        </div>
+
+        <!-- Figma Prototype Controls -->
+        <div class="flex flex-wrap items-center gap-2 font-mono text-[9.5px] tracking-[0.15em]">
+          <button id="view-desktop" type="button" class="px-3 py-1.5 rounded bg-[#FF4D79] text-[#09090B] font-semibold">
+            DESKTOP 1440
+          </button>
+          <button id="view-mobile" type="button" class="px-3 py-1.5 rounded bg-[#121216] border border-[#F3F1ED]/15 text-[#8A867E] hover:text-[#F3F1ED]">
+            MOBILE 390
+          </button>
+          <button id="btn-auto" type="button" class="px-3 py-1.5 rounded bg-[#121216] border border-[#38BDF8]/40 text-[#38BDF8] hover:bg-[#38BDF8] hover:text-[#09090B] transition-colors">
+            ▶ AUTO-ROTATE
+          </button>
+          <button id="btn-noodles" type="button" class="px-3 py-1.5 rounded bg-[#121216] border border-[#9747FF]/60 text-[#C49BFF] hover:bg-[#9747FF] hover:text-[#09090B] transition-colors">
+            ◈ NOODLES: OFF
+          </button>
+          <button id="btn-hotspots" type="button" class="px-3 py-1.5 rounded bg-[#121216] border border-[#F3F1ED]/20 text-[#F3F1ED] hover:border-[#38BDF8] hover:text-[#38BDF8] transition-colors">
+            ◎ HOTSPOTS: OFF
+          </button>
+        </div>
+      </div>
+
+      <!-- Prototype Viewport Frame -->
+      <div class="bg-[#050507] border border-[#F3F1ED]/15 rounded-lg p-3 sm:p-6 flex justify-center">
+        <div
+          id="proto-frame"
+          class="w-full transition-all duration-500 bg-[#09090B] border border-[#F3F1ED]/20 rounded-md overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.85)] relative"
+        >
+          <!-- Figma Prototype Top Window Bar -->
+          <div class="bg-[#121216] border-b border-[#F3F1ED]/12 px-4 py-2.5 flex items-center justify-between gap-3 font-mono text-[9.5px]">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FF4D79]/85"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#F3F1ED]/25"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#38BDF8]/85"></span>
+              <span class="ml-2 text-[#8A867E] hidden sm:inline">FLOW 1 // 360° ROTARY DIAL</span>
+            </div>
+            <span id="proto-azimuth-bar" class="text-[#FF4D79]">AZIMUTH 000° · STATE 01 / 06</span>
+            <span class="text-[#8A867E] hidden md:inline">USE [◄ ►] KEYS OR CLICK NODES</span>
+          </div>
+
+          <!-- LIVE HERO STAGE -->
+          <div class="relative min-h-[600px] lg:min-h-[650px] overflow-hidden flex flex-col justify-between p-6 sm:p-10 lg:p-12">
+            <!-- Dynamic Full-Bleed Background Photography -->
+            <div class="absolute inset-0 z-0 bg-[#09090B]">
+              <img
+                id="dial-bg-img"
+                src="https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1600&q=85"
+                alt="Editorial Backdrop"
+                onerror="this.style.opacity='0'"
+                class="w-full h-full object-cover opacity-35 transition-opacity duration-500 contrast-110"
+              />
+              <div class="absolute inset-0 bg-gradient-to-r from-[#09090B]/92 via-[#09090B]/60 to-[#09090B]/40"></div>
+            </div>
+
+            <!-- Monumental Ghosted Hangul -->
+            <div
+              id="dial-bg-kr"
+              aria-hidden="true"
+              class="pointer-events-none select-none absolute inset-0 flex items-center justify-center font-kr font-black text-[28vw] lg:text-[22vw] leading-none text-[#F3F1ED]/[0.05] z-0"
+            >
+              네온
+            </div>
+
+            <!-- Figma Blue Prototype Noodles Overlay (Toggled via NOODLES button) -->
+            <svg
+              id="noodles-overlay"
+              viewBox="0 0 1200 620"
+              class="hidden pointer-events-none absolute inset-0 w-full h-full z-40"
+            >
+              <!-- Noodle 1: Orbital Node Click -> Rotate Dial -->
+              <path d="M 885 170 C 750 90, 620 110, 500 185" fill="none" stroke="#38BDF8" stroke-width="2" stroke-dasharray="6 4" />
+              <circle cx="885" cy="170" r="6" fill="#38BDF8" />
+              <polygon points="495,188 507,180 508,192" fill="#38BDF8" />
+              <rect x="605" y="102" width="210" height="24" rx="4" fill="#09090B" stroke="#38BDF8" stroke-width="1.2" />
+              <text x="710" y="117" text-anchor="middle" fill="#38BDF8" font-family="JetBrains Mono" font-size="9.5">ON CLICK → SMART ANIMATE ±60°</text>
+
+              <!-- Noodle 2: Open Feature -> Reader Modal -->
+              <path d="M 190 485 C 320 560, 540 565, 760 470" fill="none" stroke="#FF4D79" stroke-width="2" stroke-dasharray="6 4" />
+              <circle cx="190" cy="485" r="6" fill="#FF4D79" />
+              <polygon points="766,467 754,466 759,477" fill="#FF4D79" />
+              <rect x="375" y="534" width="225" height="24" rx="4" fill="#09090B" stroke="#FF4D79" stroke-width="1.2" />
+              <text x="487" y="549" text-anchor="middle" fill="#FF4D79" font-family="JetBrains Mono" font-size="9.5">ON CLICK → OPEN READER OVERLAY</text>
+            </svg>
+
+            <!-- Top Compass Legend -->
+            <div class="relative z-20 flex flex-wrap items-center justify-between gap-4 font-mono text-[9.5px] tracking-[0.2em] text-[#8A867E]">
+              <div class="flex items-center gap-3">
+                <span class="text-[#FF4D79]">01 // 360° ROTARY EDITORIAL DIAL</span>
+                <span class="hidden sm:inline text-[#F3F1ED]/25">|</span>
+                <span id="dial-angle-readout" class="text-[#F3F1ED]">AZIMUTH 000°</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-4">
+                <span class="flex items-center gap-1.5 text-[#F3F1ED]">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#FF4D79]"></span>
+                  MONTHLY LONG-READ
+                </span>
+                <span class="flex items-center gap-1.5 text-[#F3F1ED]">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#38BDF8]"></span>
+                  DAILY DISPATCH
+                </span>
+              </div>
+            </div>
+
+            <!-- Main Content Grid: Editorial Copy + 360° Interactive Compass -->
+            <div id="proto-grid" class="relative z-20 grid grid-cols-1 lg:grid-cols-12 items-center gap-10 my-8">
+
+              <!-- Left: Synchronized Headline, Meta & Controls -->
+              <div class="lg:col-span-7 space-y-5">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span id="dial-badge" class="px-3 py-1 bg-[#FF4D79] text-[#09090B] font-mono font-semibold text-[10px] tracking-[0.18em]">
+                    ★ MONTHLY EXCLUSIVE LONG-READ
+                  </span>
+                  <span id="dial-meta" class="font-mono text-[10px] tracking-[0.18em] text-[#F3F1ED]/80">
+                    ISSUE 04 · 12 MIN · URBAN CULTURE
+                  </span>
+                </div>
+
+                <h2
+                  id="dial-title"
+                  class="font-display font-bold text-[40px] sm:text-[58px] lg:text-[70px] leading-[0.88] tracking-[-0.025em] text-[#F3F1ED] blend-diff"
+                >
+                  Neon &amp; Tradition: The Visual Language of Modern Seoul
+                </h2>
+
+                <p id="dial-excerpt" class="font-sans font-light text-[14.5px] sm:text-[16px] leading-[1.78] text-[#F3F1ED]/85 max-w-xl">
+                  An interactive five-act monograph exploring where 6500K rain-soaked acrylic signage collides with centuries-old Bukchon timber courtyards.
+                </p>
+
+                <div class="pt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    id="dial-read-btn"
+                    type="button"
+                    data-hotspot="true"
+                    class="px-6 py-3 bg-[#F3F1ED] hover:bg-[#FF4D79] text-[#09090B] font-mono font-semibold text-[10px] tracking-[0.2em] transition-colors"
+                  >
+                    OPEN FEATURE →
+                  </button>
+                  <button
+                    id="dial-prev"
+                    type="button"
+                    data-hotspot="true"
+                    class="px-3.5 py-3 border border-[#F3F1ED]/25 hover:border-[#FF4D79] hover:text-[#FF4D79] font-mono text-[11px] transition-colors"
+                    title="Rotate Counter-Clockwise (Left Arrow)"
+                  >
+                    ◄
+                  </button>
+                  <button
+                    id="dial-next"
+                    type="button"
+                    data-hotspot="true"
+                    class="px-3.5 py-3 border border-[#F3F1ED]/25 hover:border-[#FF4D79] hover:text-[#FF4D79] font-mono text-[11px] transition-colors"
+                    title="Rotate Clockwise (Right Arrow)"
+                  >
+                    ►
+                  </button>
+                  <span id="dial-author" class="font-mono text-[10px] tracking-[0.18em] text-[#8A867E] ml-1">
+                    BY MIN-JUN YANG · 42.8K READS
+                  </span>
+                </div>
+              </div>
+
+              <!-- Right: Full-Scale 380x380 Rotating Compass Dial -->
+              <div class="lg:col-span-5 flex items-center justify-center py-4">
+                <div class="relative w-[280px] h-[280px] sm:w-[360px] sm:h-[360px] flex items-center justify-center">
+                  <!-- Fixed Top Active Index Needle -->
+                  <div class="absolute -top-4 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center pointer-events-none">
+                    <span class="font-mono text-[8px] tracking-[0.22em] text-[#FF4D79] mb-1">ACTIVE</span>
+                    <span class="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[7px] border-l-transparent border-r-transparent border-t-[#FF4D79]"></span>
+                  </div>
+
+                  <!-- Outer Hairline Architectural Ring -->
+                  <div class="absolute inset-0 rounded-full border border-[#F3F1ED]/20"></div>
+                  <!-- Inner Dashed Orbital Guide Ring -->
+                  <div class="absolute inset-8 rounded-full border border-dashed border-[#F3F1ED]/15"></div>
+
+                  <!-- Center Glassmorphic Reticle -->
+                  <div class="absolute inset-[70px] sm:inset-[90px] rounded-full border border-[#FF4D79]/40 bg-[#09090B]/80 backdrop-blur-md flex flex-col items-center justify-center text-center p-4 shadow-[0_0_40px_rgba(0,0,0,0.85)]">
+                    <span id="dial-center-num" class="font-display italic font-bold text-[44px] sm:text-[54px] leading-none text-[#FF4D79]">01</span>
+                    <span id="dial-center-kr" class="font-kr font-black text-[15px] text-[#F3F1ED] mt-1">네온</span>
+                    <span class="font-mono text-[8px] tracking-[0.2em] text-[#8A867E] mt-1">CLICK NODE OR ◄ ►</span>
+                  </div>
+
+                  <!-- Rotating Ring Containing All 6 Story Nodes -->
+                  <div id="dial-ring" class="absolute inset-0">
+                    <!-- 6 Interactive Orbital Nodes populated by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Keyboard & Telemetry Footer -->
+            <div class="relative z-20 border-t border-[#F3F1ED]/12 pt-4 flex flex-wrap items-center justify-between gap-3 font-mono text-[9px] tracking-[0.2em] text-[#8A867E]">
+              <span>ROTATION STEP: 60° · COUNTER-ROTATION LOCK: ENABLED</span>
+              <span class="text-[#F3F1ED]">[◄] PREV · [►] NEXT · [ENTER] OPEN STORY</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PART 2: ❖ FIGMA COMPONENT SET (6 ROTATION STATES + ATOM VARIANTS)   -->
+    <!-- =================================================================== -->
+    <section id="sec-variants" class="space-y-8">
+      <div class="border-b border-[#F3F1ED]/15 pb-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-[10px] tracking-[0.24em] text-[#C49BFF] block mb-1.5">
+            PART 02 // FIGMA MASTER COMPONENT SET (❖ VARIANTS)
+          </span>
+          <h2 class="font-display font-bold text-[36px] sm:text-[48px] leading-none">
+            Component <span class="italic font-normal text-[#C49BFF]">Variant Matrix</span>
+          </h2>
+        </div>
+        <span class="font-mono text-[9.5px] tracking-[0.16em] text-[#8A867E]">
+          CLICK ANY VARIANT CARD TO SYNC LIVE PROTOTYPE
+        </span>
+      </div>
+
+      <!-- 6-State Dial Component Set (State=01 to State=06) -->
+      <div class="figma-component-set p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="figma-badge">❖ Component Set / 360° Rotary Dial (Property: State = 01..06)</div>
+          <span class="font-mono text-[9px] text-[#8A867E]">SMART ANIMATE BETWEEN ALL 6 VARIANTS</span>
+        </div>
+
+        <div id="variant-matrix-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <!-- 6 Interactive State Cards populated by JS -->
+        </div>
+      </div>
+
+      <!-- Sub-Components / Atoms Frame -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Atom 1: Orbital Node Variants (4 States) -->
+        <div class="lg:col-span-6 figma-component-set p-6 space-y-5">
+          <div class="figma-badge">❖ Atom / Orbital Node (48 × 48px · Stroke 2px)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="bg-[#09090B] border border-[#F3F1ED]/12 rounded p-4 flex flex-col items-center gap-3">
+              <span class="flex items-center justify-center w-12 h-12 rounded-full font-mono text-[10px] font-semibold border-2 border-[#F3F1ED] bg-[#FF4D79] text-[#09090B] shadow-[0_0_24px_rgba(255,77,121,0.75)]">01</span>
+              <div class="font-mono text-[8.5px] text-center leading-relaxed">
+                <span class="text-[#F3F1ED] block">Type=LongRead</span>
+                <span class="text-[#FF4D79]">State=Active</span>
+              </div>
+            </div>
+
+            <div class="bg-[#09090B] border border-[#F3F1ED]/12 rounded p-4 flex flex-col items-center gap-3">
+              <span class="flex items-center justify-center w-12 h-12 rounded-full font-mono text-[10px] font-semibold border-2 border-[#FF4D79] text-[#FF4D79] bg-[#09090B]">04</span>
+              <div class="font-mono text-[8.5px] text-center leading-relaxed">
+                <span class="text-[#F3F1ED] block">Type=LongRead</span>
+                <span class="text-[#8A867E]">State=Idle</span>
+              </div>
+            </div>
+
+            <div class="bg-[#09090B] border border-[#F3F1ED]/12 rounded p-4 flex flex-col items-center gap-3">
+              <span class="flex items-center justify-center w-12 h-12 rounded-full font-mono text-[10px] font-semibold border-2 border-[#F3F1ED] bg-[#38BDF8] text-[#09090B] shadow-[0_0_22px_rgba(56,189,248,0.65)]">02</span>
+              <div class="font-mono text-[8.5px] text-center leading-relaxed">
+                <span class="text-[#F3F1ED] block">Type=Daily</span>
+                <span class="text-[#38BDF8]">State=Active</span>
+              </div>
+            </div>
+
+            <div class="bg-[#09090B] border border-[#F3F1ED]/12 rounded p-4 flex flex-col items-center gap-3">
+              <span class="flex items-center justify-center w-12 h-12 rounded-full font-mono text-[10px] font-semibold border-2 border-[#38BDF8] text-[#38BDF8] bg-[#09090B]">03</span>
+              <div class="font-mono text-[8.5px] text-center leading-relaxed">
+                <span class="text-[#F3F1ED] block">Type=Daily</span>
+                <span class="text-[#8A867E]">State=Idle</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Atom 2: Reticle, Needle & Format Badges -->
+        <div class="lg:col-span-6 figma-component-set p-6 space-y-5">
+          <div class="figma-badge">❖ Atoms / Reticle, Active Needle &amp; Format Badges</div>
+          <div class="flex flex-wrap items-center justify-around gap-6 bg-[#09090B] border border-[#F3F1ED]/12 rounded p-5">
+            <!-- Center Reticle -->
+            <div class="w-32 h-32 rounded-full border border-[#FF4D79]/40 bg-[#09090B] flex flex-col items-center justify-center text-center shadow-[0_0_28px_rgba(255,77,121,0.18)]">
+              <span class="font-display italic font-bold text-[34px] leading-none text-[#FF4D79]">01</span>
+              <span class="font-kr font-black text-[12px] text-[#F3F1ED] mt-1">네온</span>
+              <span class="font-mono text-[7px] text-[#8A867E] mt-0.5">188 × 188PX</span>
+            </div>
+
+            <!-- Needle & Badges -->
+            <div class="space-y-3">
+              <div class="flex items-center gap-3">
+                <div class="flex flex-col items-center px-3 py-1.5 border border-[#F3F1ED]/12 rounded">
+                  <span class="font-mono text-[7.5px] tracking-[0.2em] text-[#FF4D79] mb-1">ACTIVE</span>
+                  <span class="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[7px] border-l-transparent border-r-transparent border-t-[#FF4D79]"></span>
+                </div>
+                <span class="font-mono text-[9px] text-[#8A867E]">Top Index Needle (Fixed 0°)</span>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <span class="px-2.5 py-1 bg-[#FF4D79] text-[#09090B] font-mono font-semibold text-[9px] tracking-[0.16em]">
+                  ★ MONTHLY LONG-READ
+                </span>
+                <span class="px-2.5 py-1 bg-[#38BDF8] text-[#09090B] font-mono font-semibold text-[9px] tracking-[0.16em]">
+                  ● DAILY DISPATCH
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PART 3: EXACT FIGMA BUILD & SMART ANIMATE SPEC SHEET                -->
+    <!-- =================================================================== -->
+    <section id="sec-specs" class="space-y-8 pb-16">
+      <div class="border-b border-[#F3F1ED]/15 pb-4 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-[10px] tracking-[0.24em] text-[#38BDF8] block mb-1.5">
+            PART 03 // FIGMA HANDOFF &amp; SMART ANIMATE BLUEPRINT
+          </span>
+          <h2 class="font-display font-bold text-[36px] sm:text-[48px] leading-none">
+            Exact Geometry &amp; <span class="italic font-normal text-[#38BDF8]">Prototype Specs</span>
+          </h2>
+        </div>
+        <button
+          type="button"
+          data-copy="BOMNAL 360° Rotary Dial | Frame: 380x380px | Outer Ring: 380px 1px #F3F1ED 20% | Inner Dashed: 316px | Reticle: 188px Blur 12px | 6 Nodes: 48x48px at 60deg steps | Pink #FF4D79 (Long-Read) / Cyan #38BDF8 (Daily) | Smart Animate: 850ms cubic-bezier(0.16, 1, 0.3, 1)"
+          class="copy-btn px-4 py-2 bg-[#121216] border border-[#38BDF8]/50 hover:bg-[#38BDF8] hover:text-[#09090B] text-[#38BDF8] font-mono text-[10px] tracking-[0.16em] rounded transition-colors"
+        >
+          COPY FULL FIGMA SPEC
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 font-mono text-[10.5px]">
+        <!-- Layer Tree & Coordinates -->
+        <div class="lg:col-span-6 bg-[#121216] border border-[#F3F1ED]/15 rounded-md p-6 space-y-4">
+          <div class="text-[#C49BFF] tracking-[0.18em] border-b border-[#F3F1ED]/10 pb-2.5">
+            LAYER TREE &amp; EXACT 380×380PX COORDINATES
+          </div>
+          <div class="space-y-2 text-[#8A867E]">
+            <div class="flex justify-between"><span>❖ 360_Rotary_Dial (Master Frame)</span><span class="text-[#F3F1ED]">380 × 380px</span></div>
+            <div class="flex justify-between pl-4"><span>├─ Active_Needle (Fixed Top)</span><span class="text-[#FF4D79]">X: 190 · Y: -16</span></div>
+            <div class="flex justify-between pl-4"><span>├─ Outer_Hairline_Ring</span><span class="text-[#F3F1ED]">380px · 1px 20%</span></div>
+            <div class="flex justify-between pl-4"><span>├─ Inner_Dashed_Ring</span><span class="text-[#F3F1ED]">316px · Dash 6,6</span></div>
+            <div class="flex justify-between pl-4"><span>├─ Center_Glass_Reticle</span><span class="text-[#F3F1ED]">188px · Blur 12px</span></div>
+            <div class="flex justify-between pl-4"><span>└─ Rotating_Orbital_Group</span><span class="text-[#38BDF8]">Rotate: -60° × i</span></div>
+            <div class="flex justify-between pl-8"><span>• Node 01 (000° · Long-Read)</span><span class="text-[#FF4D79]">50.0% / 1.0%</span></div>
+            <div class="flex justify-between pl-8"><span>• Node 02 (060° · Daily)</span><span class="text-[#38BDF8]">92.4% / 25.5%</span></div>
+            <div class="flex justify-between pl-8"><span>• Node 03 (120° · Daily)</span><span class="text-[#38BDF8]">92.4% / 74.5%</span></div>
+            <div class="flex justify-between pl-8"><span>• Node 04 (180° · Long-Read)</span><span class="text-[#FF4D79]">50.0% / 99.0%</span></div>
+            <div class="flex justify-between pl-8"><span>• Node 05 (240° · Daily)</span><span class="text-[#38BDF8]">7.6% / 74.5%</span></div>
+            <div class="flex justify-between pl-8"><span>• Node 06 (300° · Daily)</span><span class="text-[#38BDF8]">7.6% / 25.5%</span></div>
+          </div>
+        </div>
+
+        <!-- Prototype Interaction Rules -->
+        <div class="lg:col-span-6 bg-[#121216] border border-[#F3F1ED]/15 rounded-md p-6 space-y-4">
+          <div class="text-[#38BDF8] tracking-[0.18em] border-b border-[#F3F1ED]/10 pb-2.5">
+            FIGMA PROTOTYPE INTERACTIONS (SMART ANIMATE)
+          </div>
+          <div class="space-y-3 text-[#8A867E]">
+            <div class="p-3 bg-[#09090B] border border-[#F3F1ED]/10 rounded space-y-1">
+              <div class="text-[#F3F1ED]">01. Orbital Node Click → Change to State</div>
+              <div>Trigger: <span class="text-[#38BDF8]">On Click</span> · Animation: <span class="text-[#FF4D79]">Smart Animate · 850ms</span></div>
+              <div>Curve: <span class="text-[#F3F1ED]">Custom Bezier (0.16, 1, 0.3, 1)</span></div>
+            </div>
+            <div class="p-3 bg-[#09090B] border border-[#F3F1ED]/10 rounded space-y-1">
+              <div class="text-[#F3F1ED]">02. Keyboard Navigation (◄ / ►)</div>
+              <div>Trigger: <span class="text-[#38BDF8]">Key/Gamepad → ArrowLeft / ArrowRight</span></div>
+              <div>Action: <span class="text-[#F3F1ED]">Rotate Orbital Group ±60° &amp; Counter-Rotate Labels ∓60°</span></div>
+            </div>
+            <div class="p-3 bg-[#09090B] border border-[#F3F1ED]/10 rounded space-y-1">
+              <div class="text-[#F3F1ED]">03. Open Feature CTA → Reader Overlay</div>
+              <div>Trigger: <span class="text-[#38BDF8]">On Click</span> · Action: <span class="text-[#FF4D79]">Open Overlay (Centered · 90% Dim)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- INTERACTIVE STORY READER OVERLAY MODAL (Triggered by OPEN FEATURE)    -->
+  <!-- ===================================================================== -->
+  <div
+    id="reader-modal"
+    role="dialog"
+    aria-modal="true"
+    class="fixed inset-0 z-[100] hidden items-center justify-center bg-[#09090B]/90 backdrop-blur-lg p-4"
+  >
+    <div class="w-full max-w-2xl bg-[#121216] border border-[#F3F1ED]/20 rounded-md overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="relative h-56 sm:h-64 bg-[#09090B] shrink-0">
+        <img id="modal-img" src="" alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#121216] via-transparent to-transparent"></div>
+        <button id="close-modal" type="button" class="absolute top-4 right-4 w-9 h-9 bg-[#09090B]/85 border border-[#F3F1ED]/20 hover:border-[#FF4D79] font-mono text-xs flex items-center justify-center rounded">
+          ✕
+        </button>
+        <span id="modal-badge" class="absolute bottom-4 left-6 px-3 py-1 font-mono font-semibold text-[10px] tracking-[0.16em]"></span>
+      </div>
+      <div class="p-6 sm:p-8 overflow-y-auto space-y-4">
+        <div id="modal-meta" class="font-mono text-[10px] tracking-[0.18em] text-[#8A867E]"></div>
+        <h3 id="modal-title" class="font-display font-bold text-[34px] sm:text-[42px] leading-[0.98] text-[#F3F1ED]"></h3>
+        <p id="modal-excerpt" class="font-sans font-light text-[15px] leading-[1.82] text-[#F3F1ED]/85"></p>
+        <blockquote id="modal-quote" class="border-l-2 border-[#FF4D79] pl-4 font-display italic text-[22px] text-[#F3F1ED]"></blockquote>
+        <div class="pt-4 border-t border-[#F3F1ED]/15 flex items-center justify-between font-mono text-[10px] text-[#8A867E]">
+          <span id="modal-author"></span>
+          <button id="modal-next-story" type="button" class="text-[#FF4D79] hover:underline">ROTATE TO NEXT STORY →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    class="fixed bottom-6 right-6 z-[110] bg-[#121216] border border-[#FF4D79] text-[#F3F1ED] font-mono text-[10px] tracking-[0.16em] px-4 py-2.5 opacity-0 translate-y-2 pointer-events-none transition-all duration-200 rounded"
+  >
+    NOTICE
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VANILLA JS: 360° ROTARY DIAL PROTOTYPE & 6-STATE VARIANT ENGINE       -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // All 6 Editorial Stories Mapped to 60° Orbital Intervals
+      const dialStories = [
+        {
+          num: '01',
+          kr: '네온',
+          format: 'longread',
+          badge: '★ MONTHLY EXCLUSIVE LONG-READ',
+          meta: 'ISSUE 04 · 12 MIN · URBAN CULTURE',
+          title: 'Neon & Tradition: The Visual Language of Modern Seoul',
+          excerpt: 'An interactive five-act monograph exploring where 6500K rain-soaked acrylic signage collides with centuries-old Bukchon timber courtyards.',
+          quote: '“At 02:14 AM, Seoul abandons the grid and turns wet granite into a vertical gallery of reflected Hangul.”',
+          author: 'BY MIN-JUN YANG · 42.8K READS',
+          img: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1600&q=85',
+        },
+        {
+          num: '02',
+          kr: '한옥',
+          format: 'daily',
+          badge: '● DAILY DISPATCH',
+          meta: '08:30 AM · 3 MIN · ARCHITECTURE',
+          title: 'Neo-Hanok Spatial Dynamics in Bukchon',
+          excerpt: 'Where centuries-old pine joinery meets contemporary glass, and the open courtyard remains calibrated to falling cherry petals.',
+          quote: '“The madang void is an unroofed room that invites wind and twilight rather than sealing the city out.”',
+          author: 'BY SEO-YEON PARK · 29.4K READS',
+          img: 'https://images.unsplash.com/photo-1583167617240-1b4d8e5f9f27?auto=format&fit=crop&w=1400&q=85',
+        },
+        {
+          num: '03',
+          kr: '성수',
+          format: 'daily',
+          badge: '● DAILY DISPATCH',
+          meta: '12:15 PM · 2 MIN · DESIGN & TECH',
+          title: 'Seongsu’s Subterranean Vinyl & Tea Labs',
+          excerpt: 'Former red-brick shoe factories transformed into acoustic sanctuaries pairing analog hi-fi rigs with Korean tea rituals.',
+          quote: '“Concrete walls dampen the subway rumble while warm tube amplifiers fill the room with cedar and steam.”',
+          author: 'BY HANA CHOI · 18.9K READS',
+          img: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?auto=format&fit=crop&w=1400&q=85',
+        },
+        {
+          num: '04',
+          kr: '달항아리',
+          format: 'longread',
+          badge: '★ MONTHLY EXCLUSIVE LONG-READ',
+          meta: 'ISSUE 03 · 11 MIN · CRAFT & ART',
+          title: 'The Asymmetry of Joseon Moon Jars',
+          excerpt: 'White-on-white ceramic philosophy exploring two-hemisphere gravity, pine-ash warmth, and organic +4.7° off-axis curves.',
+          quote: '“It does not stand at attention; it breathes slightly to the left, like a full moon seen through mist.”',
+          author: 'BY JI-HOON KANG · 24.1K READS',
+          img: 'https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=1400&q=85',
+        },
+        {
+          num: '05',
+          kr: '여의도',
+          format: 'daily',
+          badge: '● DAILY DISPATCH',
+          meta: '15:40 PM · 4 MIN · URBAN LIFE',
+          title: 'Yeouido Cherry Blossom Drift After Dark',
+          excerpt: 'A nocturnal visual walk beneath illuminated canopies along Seoul’s Han River embankment as glass towers dissolve in mist.',
+          quote: '“Soft pink reflections gather against timber and glass facades until the river becomes another sky.”',
+          author: 'BY SEO-YEON PARK · 15.2K READS',
+          img: 'https://images.unsplash.com/photo-1522383225653-ed111181a951?auto=format&fit=crop&w=1400&q=85',
+        },
+        {
+          num: '06',
+          kr: '한지',
+          format: 'daily',
+          badge: '● DAILY DISPATCH',
+          meta: '18:10 PM · 3 MIN · FASHION & CRAFT',
+          title: 'Mulberry Paper Outerwear: Hanji for Rain',
+          excerpt: 'Independent Seoul ateliers are bonding traditional hand-beaten mulberry fibers with breathable waterproof membranes.',
+          quote: '“Weightless as calligraphy paper, yet resilient enough for a midnight monsoon downpour.”',
+          author: 'BY MIN-JUN YANG · 13.4K READS',
+          img: 'https://images.unsplash.com/photo-1546874177-9e664107314e?auto=format&fit=crop&w=1400&q=85',
+        },
+      ];
+
+      // DOM References
+      const dialRing = document.getElementById('dial-ring');
+      const dialBgImg = document.getElementById('dial-bg-img');
+      const dialBgKr = document.getElementById('dial-bg-kr');
+      const dialAngleReadout = document.getElementById('dial-angle-readout');
+      const protoAzimuthBar = document.getElementById('proto-azimuth-bar');
+      const dialBadge = document.getElementById('dial-badge');
+      const dialMeta = document.getElementById('dial-meta');
+      const dialTitle = document.getElementById('dial-title');
+      const dialExcerpt = document.getElementById('dial-excerpt');
+      const dialAuthor = document.getElementById('dial-author');
+      const dialCenterNum = document.getElementById('dial-center-num');
+      const dialCenterKr = document.getElementById('dial-center-kr');
+      const variantGrid = document.getElementById('variant-matrix-grid');
+      const toastEl = document.getElementById('toast');
+
+      let activeIdx = 0;
+      let autoTimer = null;
+      let noodlesOn = false;
+      let hotspotsOn = false;
+      let gridOn = false;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+        }, 1800);
+      }
+
+      // Iframe-safe Clipboard Copy
+      function copyText(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('COPIED // FIGMA SPEC');
+        } catch (err) {
+          showToast('SPEC READY');
+        }
+      }
+
+      // 1. Build 6 Orbital Nodes Around the 360° Ring
+      function buildDialNodes() {
+        dialRing.innerHTML = dialStories.map((s, idx) => {
+          const deg = idx * 60;
+          const rad = (deg - 90) * (Math.PI / 180);
+          const x = 50 + 49 * Math.cos(rad);
+          const y = 50 + 49 * Math.sin(rad);
+          const isLong = s.format === 'longread';
+
+          return `
+            <button
+              type="button"
+              data-dial-idx="${idx}"
+              data-hotspot="true"
+              class="dial-node absolute -translate-x-1/2 -translate-y-1/2 focus:outline-none group"
+              style="left: ${x.toFixed(2)}%; top: ${y.toFixed(2)}%;"
+              title="${s.num} · ${s.title}"
+            >
+              <span class="dial-node-counter flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full font-mono text-[10px] font-semibold border-2 ${
+                isLong
+                  ? 'border-[#FF4D79] text-[#FF4D79] bg-[#09090B]'
+                  : 'border-[#38BDF8] text-[#38BDF8] bg-[#09090B]'
+              }">
+                ${s.num}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        dialRing.querySelectorAll('.dial-node').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            setDialState(parseInt(btn.getAttribute('data-dial-idx'), 10));
+          });
+        });
+      }
+
+      // 2. Build 6-State Figma Variant Matrix
+      function buildVariantMatrix() {
+        variantGrid.innerHTML = dialStories.map((s, idx) => {
+          const isLong = s.format === 'longread';
+          const deg = String(idx * 60).padStart(3, '0');
+          return `
+            <button
+              type="button"
+              data-variant-idx="${idx}"
+              class="variant-card group bg-[#09090B] border border-[#F3F1ED]/15 hover:border-[#C49BFF] rounded-md p-4 text-left transition-all flex items-center gap-4"
+            >
+              <!-- Mini Rotated Compass Preview -->
+              <div class="relative w-16 h-16 shrink-0 rounded-full border border-[#F3F1ED]/20 flex items-center justify-center">
+                <span class="absolute -top-1.5 w-0 h-0 border-l-[3px] border-r-[3px] border-t-[5px] border-l-transparent border-r-transparent border-t-[#FF4D79]"></span>
+                <span class="w-8 h-8 rounded-full border ${
+                  isLong ? 'border-[#FF4D79] bg-[#FF4D79]/15 text-[#FF4D79]' : 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
+                } font-display italic font-bold text-[15px] flex items-center justify-center">
+                  ${s.num}
+                </span>
+              </div>
+
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between font-mono text-[8.5px] tracking-[0.14em]">
+                  <span class="${isLong ? 'text-[#FF4D79]' : 'text-[#38BDF8]'}">STATE=${s.num} · ${deg}°</span>
+                  <span class="font-kr text-[#F3F1ED]">${s.kr}</span>
+                </div>
+                <div class="font-display font-bold text-[19px] leading-tight text-[#F3F1ED] truncate group-hover:text-[#FF4D79] transition-colors">
+                  ${s.title}
+                </div>
+                <div class="font-mono text-[8px] text-[#8A867E]">
+                  ${isLong ? '★ MONTHLY LONG-READ' : '● DAILY DISPATCH'}
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        variantGrid.querySelectorAll('.variant-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            setDialState(parseInt(card.getAttribute('data-variant-idx'), 10));
+            document.getElementById('sec-prototype').scrollIntoView({ behavior: 'smooth' });
+          });
+        });
+      }
+
+      // 3. Synchronize Prototype & Variant Matrix State
+      function setDialState(idx) {
+        activeIdx = (idx + dialStories.length) % dialStories.length;
+        const s = dialStories[activeIdx];
+        const rotDeg = -activeIdx * 60;
+        const azStr = String(activeIdx * 60).padStart(3, '0');
+        const isLong = s.format === 'longread';
+
+        // Rotate orbital ring & keep node numbers upright
+        dialRing.style.transform = `rotate(${rotDeg}deg)`;
+        dialRing.querySelectorAll('.dial-node').forEach((node, i) => {
+          const inner = node.querySelector('.dial-node-counter');
+          const active = i === activeIdx;
+          const long = dialStories[i].format === 'longread';
+          inner.style.transform = `rotate(${-rotDeg}deg) scale(${active ? 1.18 : 1})`;
+
+          if (active) {
+            inner.className = long
+              ? 'dial-node-counter flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full font-mono text-[10px] font-semibold border-2 border-[#F3F1ED] bg-[#FF4D79] text-[#09090B] shadow-[0_0_28px_rgba(255,77,121,0.8)]'
+              : 'dial-node-counter flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full font-mono text-[10px] font-semibold border-2 border-[#F3F1ED] bg-[#38BDF8] text-[#09090B] shadow-[0_0_26px_rgba(56,189,248,0.7)]';
+          } else {
+            inner.className = long
+              ? 'dial-node-counter flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full font-mono text-[10px] font-semibold border-2 border-[#FF4D79] text-[#FF4D79] bg-[#09090B]/95 hover:scale-110'
+              : 'dial-node-counter flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full font-mono text-[10px] font-semibold border-2 border-[#38BDF8] text-[#38BDF8] bg-[#09090B]/95 hover:scale-110';
+          }
+        });
+
+        // Crossfade background plate
+        dialBgImg.style.opacity = '0.1';
+        setTimeout(() => {
+          dialBgImg.src = s.img;
+          dialBgImg.onload = () => { dialBgImg.style.opacity = '0.35'; };
+        }, 100);
+
+        // Update Copy & Telemetry
+        dialBgKr.textContent = s.kr;
+        dialAngleReadout.textContent = `AZIMUTH ${azStr}°`;
+        protoAzimuthBar.textContent = `AZIMUTH ${azStr}° · STATE ${s.num} / 06`;
+        dialBadge.textContent = s.badge;
+        dialBadge.className = isLong
+          ? 'px-3 py-1 bg-[#FF4D79] text-[#09090B] font-mono font-semibold text-[10px] tracking-[0.18em]'
+          : 'px-3 py-1 bg-[#38BDF8] text-[#09090B] font-mono font-semibold text-[10px] tracking-[0.18em]';
+        dialMeta.textContent = s.meta;
+        dialTitle.textContent = s.title;
+        dialExcerpt.textContent = s.excerpt;
+        dialAuthor.textContent = s.author;
+        dialCenterNum.textContent = s.num;
+        dialCenterNum.className = `font-display italic font-bold text-[44px] sm:text-[54px] leading-none ${
+          isLong ? 'text-[#FF4D79]' : 'text-[#38BDF8]'
+        }`;
+        dialCenterKr.textContent = s.kr;
+
+        // Highlight active card in Variant Matrix
+        variantGrid.querySelectorAll('.variant-card').forEach((card, i) => {
+          const isMatch = i === activeIdx;
+          card.classList.toggle('border-[#FF4D79]', isMatch && isLong);
+          card.classList.toggle('border-[#38BDF8]', isMatch && !isLong);
+          card.classList.toggle('bg-[#121216]', isMatch);
+          card.classList.toggle('border-[#F3F1ED]/15', !isMatch);
+        });
+      }
+
+      // 4. Reader Modal Overlay
+      const readerModal = document.getElementById('reader-modal');
+      function openReaderModal() {
+        const s = dialStories[activeIdx];
+        const isLong = s.format === 'longread';
+        document.getElementById('modal-img').src = s.img;
+        const badge = document.getElementById('modal-badge');
+        badge.textContent = s.badge;
+        badge.className = isLong
+          ? 'absolute bottom-4 left-6 px-3 py-1 bg-[#FF4D79] text-[#09090B] font-mono font-semibold text-[10px] tracking-[0.16em]'
+          : 'absolute bottom-4 left-6 px-3 py-1 bg-[#38BDF8] text-[#09090B] font-mono font-semibold text-[10px] tracking-[0.16em]';
+        document.getElementById('modal-meta').textContent = s.meta;
+        document.getElementById('modal-title').textContent = s.title;
+        document.getElementById('modal-excerpt').textContent = s.excerpt;
+        document.getElementById('modal-quote').textContent = s.quote;
+        document.getElementById('modal-author').textContent = s.author;
+        readerModal.classList.remove('hidden');
+        readerModal.classList.add('flex');
+      }
+
+      function closeReaderModal() {
+        readerModal.classList.add('hidden');
+        readerModal.classList.remove('flex');
+      }
+
+      document.getElementById('dial-prev').addEventListener('click', () => setDialState(activeIdx - 1));
+      document.getElementById('dial-next').addEventListener('click', () => setDialState(activeIdx + 1));
+      document.getElementById('dial-read-btn').addEventListener('click', openReaderModal);
+      document.getElementById('close-modal').addEventListener('click', closeReaderModal);
+      readerModal.addEventListener('click', (e) => { if (e.target === readerModal) closeReaderModal(); });
+      document.getElementById('modal-next-story').addEventListener('click', () => {
+        setDialState(activeIdx + 1);
+        openReaderModal();
+      });
+
+      // 5. Prototype Toolbar Toggles (Desktop/Mobile, Auto-Rotate, Noodles, Hotspots, Grid)
+      const protoFrame = document.getElementById('proto-frame');
+      const protoGrid = document.getElementById('proto-grid');
+      const viewDesktop = document.getElementById('view-desktop');
+      const viewMobile = document.getElementById('view-mobile');
+      const btnAuto = document.getElementById('btn-auto');
+      const btnNoodles = document.getElementById('btn-noodles');
+      const noodlesOverlay = document.getElementById('noodles-overlay');
+      const btnHotspots = document.getElementById('btn-hotspots');
+      const figmaGrid = document.getElementById('figma-grid');
+
+      viewDesktop.addEventListener('click', () => {
+        protoFrame.style.maxWidth = '100%';
+        protoGrid.className = 'relative z-20 grid grid-cols-1 lg:grid-cols-12 items-center gap-10 my-8';
+        viewDesktop.className = 'px-3 py-1.5 rounded bg-[#FF4D79] text-[#09090B] font-semibold';
+        viewMobile.className = 'px-3 py-1.5 rounded bg-[#121216] border border-[#F3F1ED]/15 text-[#8A867E] hover:text-[#F3F1ED]';
+      });
+
+      viewMobile.addEventListener('click', () => {
+        protoFrame.style.maxWidth = '390px';
+        protoGrid.className = 'relative z-20 grid grid-cols-1 items-center gap-8 my-6';
+        viewMobile.className = 'px-3 py-1.5 rounded bg-[#FF4D79] text-[#09090B] font-semibold';
+        viewDesktop.className = 'px-3 py-1.5 rounded bg-[#121216] border border-[#F3F1ED]/15 text-[#8A867E] hover:text-[#F3F1ED]';
+      });
+
+      btnAuto.addEventListener('click', () => {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          btnAuto.textContent = '▶ AUTO-ROTATE';
+          showToast('AUTO-ROTATE // PAUSED');
+        } else {
+          autoTimer = setInterval(() => setDialState(activeIdx + 1), 1800);
+          btnAuto.textContent = '❚❚ STOP AUTO';
+          showToast('AUTO-ROTATE // ACTIVE');
+        }
+      });
+
+      btnNoodles.addEventListener('click', () => {
+        noodlesOn = !noodlesOn;
+        noodlesOverlay.classList.toggle('hidden', !noodlesOn);
+        btnNoodles.textContent = noodlesOn ? '◈ NOODLES: ON' : '◈ NOODLES: OFF';
+        showToast(noodlesOn ? 'PROTOTYPE NOODLES // ON' : 'PROTOTYPE NOODLES // OFF');
+      });
+
+      btnHotspots.addEventListener('click', () => {
+        hotspotsOn = !hotspotsOn;
+        protoFrame.classList.toggle('show-hotspots', hotspotsOn);
+        btnHotspots.textContent = hotspotsOn ? '◎ HOTSPOTS: ON' : '◎ HOTSPOTS: OFF';
+        showToast(hotspotsOn ? 'HOTSPOT HINTS // ON' : 'HOTSPOT HINTS // OFF');
+      });
+
+      function toggleGrid() {
+        gridOn = !gridOn;
+        figmaGrid.classList.toggle('hidden', !gridOn);
+        showToast(gridOn ? '16-COL FIGMA GRID // ON' : '16-COL FIGMA GRID // OFF');
+      }
+      document.getElementById('btn-grid').addEventListener('click', toggleGrid);
+
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => copyText(btn.getAttribute('data-copy')));
+      });
+
+      // 6. Keyboard Controls (◄ ► to Rotate, Enter to Open, G for Grid, Esc to Close)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') setDialState(activeIdx + 1);
+        if (e.key === 'ArrowLeft') setDialState(activeIdx - 1);
+        if (e.key === 'g' || e.key === 'G') toggleGrid();
+        if (e.key === 'Escape') closeReaderModal();
+      });
+
+      // Initialize
+      buildDialNodes();
+      buildVariantMatrix();
+      setDialState(0);
+    })();
+  </script>
+</body>
+</html>
